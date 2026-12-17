@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Opener Wheel</title>
+<meta name="claude:search" content="A spinning wheel of conversation starters for opening team meetings. Tap Spin and it lands on a category (warm-up, playful, this or that, connection, mission and faith, online) and shows a random question. You can add your own questions. Also known as an icebreaker wheel or spin the wheel.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@400;600;700&display=swap">
+<style>
+:root{--bg:#F3F5FB;--fg:#161A33;--muted:#59607F;--card:#FFFFFF;--line:#D9DEEF;--accent:#3B3FA8;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#12142A;--fg:#EEF0FF;--muted:#A3A9CC;--card:#1C1F3D;--line:#2E3260;--accent:#A9B0FF;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#12142A;--fg:#EEF0FF;--muted:#A3A9CC;--card:#1C1F3D;--line:#2E3260;--accent:#A9B0FF;color-scheme:dark}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*,*::before,*::after{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font-family:"Bricolage Grotesque",system-ui,-apple-system,"Segoe UI",sans-serif;line-height:1.5}
+main{max-width:520px;margin:0 auto;padding:28px 20px 40px}
+h1{font-size:2rem;line-height:1.1;margin:0 0 6px;font-weight:700}
+.sub{margin:0 0 24px;color:var(--muted)}
+.stage{position:relative;width:min(100%,420px);margin:0 auto 24px;aspect-ratio:1}
+#wheel{width:100%;height:100%;display:block;border-radius:50%;box-shadow:0 8px 28px rgba(22,26,51,.22)}
+.pointer{position:absolute;top:-10px;left:50%;transform:translateX(-50%);z-index:2;width:0;height:0;border-left:14px solid transparent;border-right:14px solid transparent;border-top:28px solid var(--fg)}
+#hub{position:absolute;z-index:2;top:50%;left:50%;width:20%;height:20%;transform:translate(-50%,-50%);border-radius:50%;border:4px solid var(--fg);background:var(--card);color:var(--fg);font:700 1.05rem "Bricolage Grotesque",system-ui,sans-serif;cursor:pointer}
+#hub:disabled{opacity:.6;cursor:default}
+#hub:focus-visible,button:focus-visible,select:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
+#result{background:var(--card);border:1px solid var(--line);border-left:10px solid var(--line);border-radius:12px;padding:18px 20px;min-height:128px}
+#result .cat{margin:0 0 6px;font-size:.95rem;color:var(--muted);font-weight:600}
+#result .q{margin:0;font-size:1.5rem;line-height:1.25;font-weight:600;max-width:34ch}
+.again{margin-top:14px;padding:10px 18px;border-radius:8px;border:2px solid var(--fg);background:transparent;color:var(--fg);font:600 1rem "Bricolage Grotesque",system-ui,sans-serif;cursor:pointer}
+.again:disabled{opacity:.5}
+details{margin-top:28px;border-top:1px solid var(--line);padding-top:16px}
+summary{cursor:pointer;font-weight:600}
+.add{display:grid;gap:10px;margin-top:14px}
+.add select,.add input{width:100%;padding:11px 12px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--fg);font:1rem "Bricolage Grotesque",system-ui,sans-serif}
+.add button{justify-self:start;padding:10px 18px;border-radius:8px;border:0;background:var(--accent);color:var(--bg);font:600 1rem "Bricolage Grotesque",system-ui,sans-serif;cursor:pointer}
+#note{margin:10px 0 0;color:var(--muted);font-size:.95rem}
+</style>
+</head>
+<body>
+<main>
+<h1>Opener Wheel</h1>
+<p class="sub">Spin to get a question for opening your meeting.</p>
+<div class="stage">
+<div class="pointer" aria-hidden="true"></div>
+<canvas id="wheel" width="840" height="840" aria-hidden="true"></canvas>
+<button id="hub" type="button">Spin</button>
+</div>
+<section id="result" aria-live="polite">
+<p class="cat">Ready when you are</p>
+<p class="q">Spin the wheel to get your opener.</p>
+</section>
+<details>
+<summary>Add your own question</summary>
+<div class="add">
+<select id="cat" aria-label="Category"></select>
+<input id="newq" type="text" placeholder="Type your question" aria-label="Your question">
+<button id="addbtn" type="button">Add question</button>
+</div>
+<p id="note"></p>
+</details>
+</main>
+<script>
+(function(){
+var FONT='"Bricolage Grotesque",system-ui,sans-serif';
+var D=[
+{name:"Warm-up",color:"#3B3FA8",text:"#fff",qs:["What’s one good thing from your week?","What’s something small that made you smile recently?","How’s your energy today, 1 to 10?","What’s one thing you’re looking forward to this week?","Who has a win to share, big or small?","What’s the best thing you ate this week?","What are you grateful for today?"]},
+{name:"Playful",color:"#F2A900",text:"#2b2100",qs:["Hot take: what’s an overrated thing everyone pretends to like?","If you had an extra free hour today, what would you actually do?","What song has been stuck in your head?","What’s the last thing you watched or listened to that you’d recommend?","Describe your week in three words.","What’s the most random thing you learned recently?","Unlimited vacation or unlimited snacks?","What’s the smallest thing that can ruin your day?"]},
+{name:"This or that",color:"#14796D",text:"#fff",qs:["Coffee or tea?","Morning person or night owl?","Sweet or salty?","Mountains or beach?","Text or call?","Cook at home or eat out?","Plan everything or wing it?","Summer or winter?"]},
+{name:"Connect",color:"#D6432A",text:"#fff",qs:["Who helped you this week? Give them a shout-out.","What’s one thing a teammate did well recently?","What’s something you learned this week, from work or from life?","What do you need from the team this week?","What went better than you expected?"]},
+{name:"Mission",color:"#8E3B8F",text:"#fff",qs:["Where did you see the mission come alive this week?","Is there a student or story that reminded you why we do this?","Any prayers or praises before we start?","What’s one way we could serve someone better this week?"]},
+{name:"Online",color:"#2F80C4",text:"#fff",qs:["What’s one thing on your desk right now?","Drop an emoji in the chat for your week.","Camera on or pajamas?","Type your best or worst moment of the week in the chat.","Share the week’s funniest tech glitch."]}
+];
+var KEY="opener-wheel-custom",custom=[],used={},cur=0,busy=false;
+try{custom=JSON.parse(localStorage.getItem(KEY)||"[]")}catch(e){custom=[]}
+var cv=document.getElementById("wheel"),hub=document.getElementById("hub"),out=document.getElementById("result");
+var sel=document.getElementById("cat"),inp=document.getElementById("newq"),note=document.getElementById("note");
+D.forEach(function(d,i){var o=document.createElement("option");o.value=i;o.textContent=d.name;sel.appendChild(o)});
+function draw(){
+var c=cv.getContext("2d"),S=cv.width,r=S/2,n=D.length,a=2*Math.PI/n;
+c.clearRect(0,0,S,S);
+D.forEach(function(d,i){
+var s=-Math.PI/2+i*a;
+c.beginPath();c.moveTo(r,r);c.arc(r,r,r-6,s,s+a);c.closePath();
+c.fillStyle=d.color;c.fill();c.strokeStyle="rgba(255,255,255,.9)";c.lineWidth=4;c.stroke();
+c.save();c.translate(r,r);c.rotate(s+a/2);
+c.textAlign="right";c.textBaseline="middle";c.fillStyle=d.text;c.font="700 38px "+FONT;
+c.fillText(d.name,r-44,0);c.restore();
+});
+}
+draw();
+if(document.fonts&&document.fonts.ready){document.fonts.ready.then(draw)}
+function pick(i){
+var pool=D[i].qs.concat(custom.filter(function(x){return x.c===i}).map(function(x){return x.q}));
+var u=used[i]||(used[i]=[]);
+var left=pool.filter(function(q){return u.indexOf(q)<0});
+if(!left.length){u.length=0;left=pool}
+var q=left[Math.floor(Math.random()*left.length)];
+u.push(q);return q;
+}
+function show(i,q){
+out.style.borderLeftColor=D[i].color;
+out.innerHTML='<p class="cat"></p><p class="q"></p><button type="button" class="again">Spin again</button>';
+out.querySelector(".cat").textContent=D[i].name;
+out.querySelector(".q").textContent=q;
+out.querySelector(".again").addEventListener("click",spin);
+}
+function spin(){
+if(busy)return;
+busy=true;hub.disabled=true;
+var again=out.querySelector(".again");if(again)again.disabled=true;
+var i=Math.floor(Math.random()*D.length),seg=360/D.length;
+var center=i*seg+seg/2+(Math.random()-.5)*seg*.7;
+var target=(360-center%360)%360;
+var delta=(target-(cur%360)+360)%360;
+cur+=360*5+delta;
+var reduce=window.matchMedia&&matchMedia("(prefers-reduced-motion: reduce)").matches;
+var dur=reduce?.4:4.6;
+cv.style.transition="transform "+dur+"s cubic-bezier(.12,.7,.1,1)";
+cv.style.transform="rotate("+cur+"deg)";
+setTimeout(function(){show(i,pick(i));busy=false;hub.disabled=false},dur*1000+80);
+}
+hub.addEventListener("click",spin);
+document.getElementById("addbtn").addEventListener("click",function(){
+var q=inp.value.trim();
+if(!q){note.textContent="Type a question first.";return}
+var c=parseInt(sel.value,10);
+custom.push({c:c,q:q});
+try{localStorage.setItem(KEY,JSON.stringify(custom))}catch(e){}
+inp.value="";
+note.textContent="Added to "+D[c].name+". Saved on this device only.";
+});
+})();
+</script>
+</body>
+</html>
